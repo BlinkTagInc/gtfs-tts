@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { pack } from './pack.mjs';
 
 test('installed tarball runs the CLI and reviews a fixture feed', async (t) => {
   const consumer = await mkdtemp(path.join(tmpdir(), 'gtfs-tts-consumer-'));
@@ -19,23 +20,13 @@ test('installed tarball runs the CLI and reviews a fixture feed', async (t) => {
   }
 
   await writeFile(path.join(consumer, 'package.json'), '{"private":true}');
-  const project = path.resolve('.');
-  const [packed] = Object.values(
-    JSON.parse(
-      npm([
-        'pack',
-        '--ignore-scripts',
-        '--json',
-        windows ? `"${project}"` : project,
-      ]),
-    ),
-  );
+  const packed = pack(consumer);
   npm([
     'install',
     '--engine-strict',
     '--no-audit',
     '--no-fund',
-    packed.filename,
+    path.basename(packed.filename),
   ]);
   assert.equal(
     npm(['exec', '--offline', '--', 'gtfs-tts', '--version']).trim(),
