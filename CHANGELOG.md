@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-14
+
 ### Changed
 
 - Use pnpm for the prepack build and package tests. The release smoke test still installs the tarball with npm.
@@ -113,5 +115,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial Release
 
-[Unreleased]: https://github.com/BlinkTagInc/gtfs-tts/compare/1.0.1...main
+[Unreleased]: https://github.com/BlinkTagInc/gtfs-tts/compare/1.0.2...main
+[1.0.2]: https://github.com/BlinkTagInc/gtfs-tts/compare/1.0.1...1.0.2
 [1.0.1]: https://github.com/BlinkTagInc/gtfs-tts/compare/1.0.0...1.0.1
