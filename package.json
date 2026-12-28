@@ -19,7 +19,8 @@
     "url": "git+https://github.com/BlinkTagInc/gtfs-tts.git"
   },
   "contributors": [
-    "Scott Berkley"
+    "Scott Berkley",
+    "caokai <caokai674@gmail.com>"
   ],
   "license": "MIT",
   "type": "module",
@@ -50,7 +51,7 @@
     "config-sample-full.json"
   ],
   "dependencies": {
-    "gtfs": "5.0.0-beta.3"
+    "gtfs": "5.0.0-beta.5"
   },
   "engines": {
     "node": ">=24.22.3"
@@ -60,13 +61,13 @@
     "@release-it/keep-a-changelog": "^8.0.1",
     "@types/node": "26",
     "husky": "9.1.7",
-    "lint-staged": "17.7.0",
-    "oxlint": "1.98.0",
+    "lint-staged": "17.7.1",
+    "oxlint": "1.100.0",
     "prettier": "3.10.3",
     "publint": "^0.3.25",
-    "release-it": "^21.2.0",
-    "tsdown": "0.23.10",
-    "typescript": "7.1.0-beta"
+    "release-it": "^21.3.0",
+    "tsdown": "0.23.13",
+    "typescript": "7.1.2"
   },
   "release-it": {
     "git": {
@@ -115,7 +116,7 @@
     ],
     "*.{json,jsonc,md,yml,yaml}": "prettier --write"
   },
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.31.0",
   "sideEffects": false,
   "exports": {
     ".": {
