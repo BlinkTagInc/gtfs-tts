@@ -3,8 +3,8 @@ import { PassThrough, Writable } from 'node:stream';
 import { test } from 'node:test';
 import { createTerminalInteraction } from '../../src/review/terminal.ts';
 
-function terminal(answers, speakText = async () => {}) {
-  const input = new PassThrough();
+function terminal(answers, speakText = async () => {}, streamOptions) {
+  const input = new PassThrough(streamOptions);
   input.isTTY = true;
   input.isRaw = false;
   input.setRawMode = (raw) => {
@@ -22,7 +22,7 @@ function terminal(answers, speakText = async () => {}) {
             input.emit('keypress', '\u0003', { ctrl: true, name: 'c' });
           } else if (answer === 'eof') {
             input.emit('end');
-          } else {
+          } else if (answer !== undefined) {
             input.emit('keypress', 'x', { name: 'x' });
             input.emit('keypress', answer, { name: answer });
           }
@@ -54,6 +54,7 @@ test('terminal repeat, invalid key handling, prompt text, and raw-mode restorati
     assert.deepEqual(spoken, ['Station', 'Station']);
     assert.equal(input.isRaw, false);
     assert.equal(input.listenerCount('keypress'), 0);
+    assert.equal(input.listenerCount('close'), 0);
     assert.equal(transcript().includes('\u001b'), false);
     assert.match(transcript(), /\[1\/1\] Stop 001/);
   } finally {
@@ -86,6 +87,7 @@ test('Ctrl+C and terminal closure reject and restore raw mode', async () => {
       );
       assert.equal(input.isRaw, false);
       assert.equal(input.listenerCount('keypress'), 0);
+      assert.equal(input.listenerCount('close'), 0);
     } finally {
       session.close();
     }
@@ -103,3 +105,69 @@ test('speech failures never request a decision', async () => {
     session.close();
   }
 });
+
+test(
+  'terminal closed during speech rejects before waiting for a key',
+  { timeout: 1000 },
+  async () => {
+    const { session, input } = terminal([], async () => {
+      input.destroy();
+      await new Promise((resolve) => input.once('close', resolve));
+    });
+    try {
+      await assert.rejects(session.reviewStop(context), /input closed/);
+      assert.equal(input.isRaw, false);
+      assert.equal(input.listenerCount('keypress'), 0);
+      assert.equal(input.listenerCount('close'), 0);
+    } finally {
+      session.close();
+    }
+  },
+);
+
+test(
+  'terminal destroyed while waiting for a key rejects and cleans up',
+  { timeout: 1000 },
+  async () => {
+    const { session, input } = terminal([]);
+    try {
+      const reviewing = session.reviewStop(context);
+      await new Promise((resolve) => setImmediate(resolve));
+      input.destroy();
+      await assert.rejects(reviewing, /input closed/);
+      assert.equal(input.isRaw, false);
+      assert.equal(input.listenerCount('keypress'), 0);
+      assert.equal(input.listenerCount('close'), 0);
+    } finally {
+      session.close();
+    }
+  },
+);
+
+test(
+  'terminal that has already ended rejects even if it is not destroyed',
+  { timeout: 1000 },
+  async () => {
+    const { session, input } = terminal(
+      [],
+      async () => {
+        const ended = new Promise((resolve) => input.once('end', resolve));
+        input.resume();
+        input.end();
+        await ended;
+        assert.equal(input.readableEnded, true);
+        assert.equal(input.destroyed, false);
+      },
+      { autoDestroy: false },
+    );
+    try {
+      await assert.rejects(session.reviewStop(context), /input closed/);
+      assert.equal(input.isRaw, false);
+      assert.equal(input.listenerCount('keypress'), 0);
+      assert.equal(input.listenerCount('close'), 0);
+    } finally {
+      session.close();
+      input.destroy();
+    }
+  },
+);

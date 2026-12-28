@@ -40,14 +40,17 @@ export function createTerminalInteraction({
 
   async function readAnswer(): Promise<string> {
     controller.signal.throwIfAborted();
+    if (input.destroyed || input.readableEnded) {
+      throw new Error('Terminal input closed before review finished');
+    }
     const wasRaw = input.isRaw;
     input.setRawMode(true);
-    input.resume();
     try {
       return await new Promise<string>((resolve, reject) => {
         const cleanup = () => {
           input.off('keypress', onKey);
           input.off('end', onEnd);
+          input.off('close', onEnd);
           controller.signal.removeEventListener('abort', onAbort);
         };
         const onAbort = () => {
@@ -72,7 +75,9 @@ export function createTerminalInteraction({
         };
         input.on('keypress', onKey);
         input.once('end', onEnd);
+        input.once('close', onEnd);
         controller.signal.addEventListener('abort', onAbort, { once: true });
+        input.resume();
       });
     } finally {
       input.setRawMode(wasRaw);
